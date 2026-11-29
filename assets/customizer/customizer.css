@@ -210,6 +210,8 @@
 .cz:not(.cz--js) .cz-opt { cursor: default; pointer-events: none; }
 .cz:not(.cz--js) .cz-opt input { display: none; }
 .cz:not(.cz--js) .cz-opt__mark { visibility: hidden; }
+/* The advice for a page without its script (scripts off, or the script could not be fetched) goes once it starts. */
+.cz--js .cz-nojs { display: none; }
 
 /* --------------------------------------------------------------------------
    5. THE SUMMARY. The tree, each add-on, the stand, and one total. The total
@@ -225,18 +227,35 @@
 .cz-line { display: grid; gap: var(--s-1); padding-block: var(--s-3); border-bottom: 2px solid var(--night); }
 .cz-line dt { font-family: var(--mono); font-size: var(--step--2); font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase; }
-.cz-line dd { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+/* The name on the left wraps as it must. The price keeps its own column on the right. */
+.cz-line dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
   gap: var(--s-1) var(--s-4); line-height: 1.35; }
 .cz-line__v { font-weight: 700; }
 .cz-line__v.is-empty { font-weight: 400; color: #4B5563; }
-.cz-line__fee { font-family: var(--slab); font-size: var(--step-0); }
-.cz-line__sub { flex: 1 0 100%; font-size: var(--step--1); color: #4B5563; }
+.cz-line__fee { grid-column: 2; font-family: var(--slab); font-size: var(--step-0); white-space: nowrap; text-align: right; }
+.cz-line__sub { grid-column: 1 / -1; font-size: var(--step--1); color: #4B5563; }
 .cz-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
   gap: var(--s-1) var(--s-4); line-height: 1.2; }
 .cz-total b { font-family: var(--mono); font-size: var(--step--2); font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase; }
 .cz-total__v { font-family: var(--slab); font-size: var(--step-2); }
 @media (max-width: 1199px) { .cz-sum__go { display: none; } }
+/* Where the order box stays in view beside the choices (1200px and up), it is never taller than the
+   screen: the heading, the total and the button always show, and a long list scrolls between them.
+   On a very short screen the box keeps its full height instead. */
+@media (min-width: 1200px) and (min-height: 600px) {
+  .cz-sum {
+    display: flex; flex-direction: column;
+    max-height: calc(100svh - var(--cz-top) - var(--s-4) - var(--s-4));
+  }
+  .cz-sum > * { flex: none; }
+  .cz-sum > .cz-lines {
+    flex: 0 1 auto; min-height: 0; align-content: start;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .cz-line { padding-block: var(--s-2); }
+  .cz-lines:focus-visible { outline: none; box-shadow: var(--ring); }
+}
 
 /* --------------------------------------------------------------------------
    6. THE ORDER STEP. The site's own order panel (.quote) and form fields.
@@ -253,6 +272,187 @@
 .cz-gate p + p { margin-top: var(--s-3); }
 .cz.is-gated .cz-fields { display: none; }
 
+/* --------------------------------------------------------------------------
+   7. DRESS THE TREE (round 7). Pick-one groups for what goes under and on the
+      tree: the same printed boxes as the add-ons, two to a row, each group with
+      a "None" box that starts picked. With scripts off they read as a plain
+      list like the add-ons, and the "None" boxes are not shown.
+      .cz__top holds the picture and the choices. From 960px it takes no part in
+      the layout. Below that it is what lets the picture stay in view while the
+      choices scroll under it (script on only), so a pick far down the page is
+      seen on the tree at once.
+   -------------------------------------------------------------------------- */
+.cz__top { display: contents; }
+.cz-dress { display: grid; gap: var(--s-5); align-content: start; }
+.cz-dress > * { margin: 0; }
+.cz-dress__needs {
+  padding: var(--s-3) var(--s-4);
+  border: 2px solid var(--night); border-left: var(--s-2) solid var(--berry);
+  font-size: var(--step--1); line-height: 1.45; max-width: var(--measure);
+}
+/* What the page did for the customer, said where the click was: an add-on ticked for a pick (under the
+   picked box, across both columns), or picks taken off with an add-on (under that add-on's box). */
+.cz-said {
+  grid-column: 1 / -1; margin: 0; padding: var(--s-2) var(--s-3);
+  background: var(--stock); color: var(--night);
+  border: 2px solid var(--night); border-left: var(--s-2) solid var(--berry);
+  font-size: var(--step--1); font-weight: 700; line-height: 1.4;
+}
+.cz-pickone__name {
+  font-family: var(--mono); font-size: var(--step--2); font-weight: 700; line-height: 1.3;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.cz-opts--tight { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cz-opts--tight .cz-opt__box {
+  grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s-2);
+  align-content: center; min-height: 48px; padding: var(--s-2) var(--s-3);
+}
+.cz-opts--tight .cz-opt__name { font-size: var(--step--1); }
+.cz-opts--tight .cz-opt__fee { grid-column: 2; font-size: var(--step-0); }
+.cz-opts--tight .cz-opt__text { grid-column: 2; }
+.cz:not(.cz--js) .cz-opt--none { display: none; }
+
+@media (max-width: 959px) {
+  .cz { grid-template-areas: "bar" "top" "sum" "order"; }
+  .cz__top { grid-area: top; display: grid; gap: var(--s-6); min-width: 0; }
+  .cz__top > * { min-width: 0; }
+  .cz__view { display: contents; }
+  .cz__pick { grid-area: auto; }
+  .cz-note { margin-top: calc(var(--s-6) * -1 + var(--s-3)); }
+  .cz--js .cz-stage {
+    position: sticky; top: calc(var(--cz-top) + var(--cz-bar, 2.6rem)); z-index: 30;
+    height: min(42svh, 24rem); min-height: 14rem;
+  }
+  .cz--js .cz-group { scroll-margin-top: calc(var(--cz-top) + 3.6rem + min(42svh, 24rem)); }
+  /* A box reached with the keyboard is scrolled clear of the picture above and the site's bar below. */
+  .cz--js .cz-opt, .cz--js .cz-opt input {
+    scroll-margin-top: calc(var(--cz-top) + 3.6rem + max(14rem, min(42svh, 24rem)));
+    scroll-margin-bottom: 5rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. THE PAY STEP (pay step preview copy only, preview-pay/). The pay parts and
+      the request part are fieldsets that only group boxes: no frame of their own.
+      `.cz [hidden]` above keeps a hidden part hidden. The checkout script's
+      message line is a live line that stays in place, so an empty one takes no
+      room but is still there when the script writes to it.
+   -------------------------------------------------------------------------- */
+.cz-pay, .cz-req { display: grid; gap: var(--s-4); min-width: 0; margin: 0; padding: 0; border: 0; }
+.cz-pay__legend {
+  float: left; width: 100%; padding: 0; margin: 0 0 var(--s-1);
+  font-family: var(--sans); font-size: var(--step-1); font-weight: 700; line-height: 1.22; letter-spacing: -0.01em;
+}
+.cz-pay__legend + * { clear: both; }
+.cz-pay__text { margin: 0; }
+.cz-refund { margin: 0; line-height: 1.4; }
+.cz-msg { margin: 0; font-weight: 700; line-height: 1.4; }
+.cz-msg:not(:empty) { padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--berry); background: var(--stock); color: var(--night); }
+/* An empty line takes no room: its share of the part's gap is taken back on the side the line sits. */
+.cz-req > .cz-msg:empty { margin-bottom: calc(var(--s-4) * -1); }
+.cz-pay > .cz-msg:empty { margin-top: calc(var(--s-4) * -1); }
+.cz-new { justify-self: start; }
+.cz-form [aria-invalid="true"] { border-color: var(--berry); box-shadow: 0 0 0 2px var(--berry); }
+
+/* The booked page. Its rows show once the checkout script has started (it sets data-state at once), so with
+   scripts off the page is only its heading and its provisional thank-you. */
+.cz-booked [hidden] { display: none !important; }
+.cz-booked { margin-top: var(--s-5); padding: var(--s-4) var(--s-5); border: 3px solid var(--night); display: grid; gap: var(--s-3); max-width: var(--measure); }
+.cz-booked:not([data-state]) .cz-booked__rows, .cz-booked:not([data-state]) .cz-booked__status { display: none; }
+.cz-booked__rows { display: grid; gap: var(--s-2); margin: 0; }
+.cz-booked__row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--s-3); }
+.cz-booked__row dt { font-family: var(--mono); font-size: var(--step--1); font-weight: 700; }
+.cz-booked__row dd { margin: 0; }
+.cz-booked__status { margin: 0; font-weight: 700; line-height: 1.4; }
+.cz-booked[data-state="paid"] .cz-booked__status, .cz-booked[data-state="paid_no_place"] .cz-booked__status {
+  padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--pine, var(--night));
+}
+/* (r8, r9) The three endings without a payment confirmed: "could not confirm yet", "no payment found" and "can't check
+   from this page". The line is marked like the order page's message lines; the script shows Check again (the first
+   only) and the contact part (all three) under it. The line under the box says the same as the contact part, so it
+   steps aside meanwhile. */
+.cz-booked[data-state="unresolved"] .cz-booked__status, .cz-booked[data-state="none"] .cz-booked__status,
+.cz-booked[data-state="unverifiable"] .cz-booked__status {
+  padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--berry); background: var(--stock); color: var(--night);
+}
+.cz-again { justify-self: start; }
+.cz-booked__contact { margin: 0; font-weight: 700; }
+.cz-booked[data-state="unresolved"] ~ .cz-booked-questions, .cz-booked[data-state="none"] ~ .cz-booked-questions,
+.cz-booked[data-state="unverifiable"] ~ .cz-booked-questions { display: none; }
+
+/* --------------------------------------------------------------------------
+   9. THE DELIVERY DAY AND TIME AS A CALENDAR (pay step preview copy only,
+      cz-picker.js, Liz's ask of 11/28). The checkout script's select stays in
+      the page, out of sight while the calendar stands in for it; with that
+      script off it shows as it is. A month of square days under its name and
+      two arrows, then the picked day's times as buttons, then what is picked.
+      A day or time that can be picked has the 2px rule; a pick is an ink
+      change, as for the page's other choices; a full day is greyed out and
+      struck through, a day with no delivery is a faint number only.
+   -------------------------------------------------------------------------- */
+.cz-when { position: relative; min-width: 0; }
+.cz-when--cal > .select {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.cz-cal { display: grid; gap: var(--s-3); width: 100%; max-width: 26rem; min-width: 0; }
+.cz-cal__head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: var(--s-2); }
+.cz-cal__month {
+  margin: 0; text-align: center;
+  font-family: var(--mono); font-size: var(--step--1); font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.cz-cal__nav {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: var(--stock); color: var(--night); border: 2px solid var(--night); border-radius: 0; cursor: pointer;
+  transition: border-color var(--dur-ui) var(--ease-house), color var(--dur-ui) var(--ease-house);
+}
+.cz-cal__nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; }
+.cz-cal__nav:hover:not(:disabled) { border-color: var(--berry); }
+.cz-cal__nav:disabled { border-color: #E5E7EB; color: #9CA3AF; cursor: default; }
+.cz-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cz-cal__wd {
+  padding-bottom: var(--s-1); text-align: center;
+  font-family: var(--mono); font-size: var(--step--2); font-weight: 700; color: #4B5563;
+}
+.cz-cal__day, .cz-cal__none, .cz-cal__gap { aspect-ratio: 1 / 1; min-height: 40px; min-width: 0; }
+.cz-cal__day {
+  display: grid; place-items: center; padding: 0;
+  background: var(--stock); color: var(--night); border: 2px solid var(--night); border-radius: 0;
+  font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; cursor: pointer;
+  transition: background-color var(--dur-ui) var(--ease-house), border-color var(--dur-ui) var(--ease-house),
+              color var(--dur-ui) var(--ease-house);
+}
+.cz-cal__day:hover:not(:disabled) { border-color: var(--berry); }
+.cz-cal__day[aria-pressed="true"], .cz-cal__day[aria-pressed="true"]:hover {
+  background: var(--night); border-color: var(--night); color: var(--paper);
+}
+.cz-cal__day:disabled {
+  background: transparent; border-color: #E5E7EB; color: #6B7280; text-decoration: line-through; cursor: default;
+}
+.cz-cal__none { display: grid; place-items: center; color: #9CA3AF; font-variant-numeric: tabular-nums; }
+.cz-cal.is-invalid .cz-cal__day:not(:disabled):not([aria-pressed="true"]),
+.cz-cal.is-invalid .cz-cal__time:not(:disabled):not([aria-pressed="true"]) { border-color: var(--berry); }
+.cz-cal__times { display: grid; gap: var(--s-2); }
+.cz-cal__hint, .cz-cal__dayname { margin: 0; line-height: 1.4; }
+.cz-cal__hint { font-size: var(--step--1); color: #4B5563; }
+.cz-cal__dayname { font-weight: 700; }
+.cz-cal__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--s-2); }
+.cz-cal__time {
+  min-height: 48px; padding: var(--s-2) var(--s-3);
+  background: var(--stock); color: var(--night); border: 2px solid var(--night); border-radius: 0;
+  font: inherit; font-weight: 700; line-height: 1.25; text-align: center; cursor: pointer;
+  transition: background-color var(--dur-ui) var(--ease-house), border-color var(--dur-ui) var(--ease-house),
+              color var(--dur-ui) var(--ease-house);
+}
+.cz-cal__time:hover:not(:disabled) { border-color: var(--berry); }
+.cz-cal__time[aria-pressed="true"], .cz-cal__time[aria-pressed="true"]:hover {
+  background: var(--night); border-color: var(--night); color: var(--paper);
+}
+.cz-cal__time:disabled { background: transparent; border-color: #E5E7EB; color: #6B7280; cursor: default; }
+.cz-cal__picked { margin: 0; font-weight: 700; line-height: 1.4; }
+.cz-cal__picked:not(:empty) { padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--pine); background: var(--stock); }
+
 /* Keep this last, like site.css keeps its own: the focus ring wins. */
 .cz-stage:focus-visible, .cz-turn__btn:focus-visible, .cz-bar__link:focus-visible { outline: none; box-shadow: var(--ring); }
+.cz-cal__nav:focus-visible, .cz-cal__day:focus-visible, .cz-cal__time:focus-visible { outline: none; box-shadow: var(--ring); }
 .cz-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 6px var(--night); }
