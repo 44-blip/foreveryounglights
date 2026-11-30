@@ -1,0 +1,481 @@
+@charset "utf-8";
+/* ============================================================================
+   Forever Young Lighting: the tree order page (/christmas-tree-delivery/order/).
+   Loaded by that one page only. Everything is prefixed cz- and uses the tokens
+   of site.css (the crate label): flat fields of ink, square corners, a 2px rule,
+   a 3px paper edge, and a state change is an ink change. No gradient, no shadow,
+   no rounded corner, no @keyframes. site.css is not changed.
+   ========================================================================= */
+
+/* `hidden` must win over .btn { display: inline-flex } and friends. */
+.cz [hidden] { display: none !important; }
+
+.cz-preview {
+  margin-top: var(--s-5); padding: var(--s-2) var(--s-4);
+  background: var(--berry); color: #FFFFFF;
+  font-family: var(--mono); font-size: var(--step--2); font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   1. LAYOUT. One column on a phone; picture beside the choices from 960px;
+      picture, choices and the order summary side by side from 1200px.
+   -------------------------------------------------------------------------- */
+.cz {
+  --cz-top: 67px;                       /* the sticky header's height; the script measures it */
+  display: grid; gap: var(--s-6); margin-top: var(--s-5);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "bar" "view" "pick" "sum" "order";
+}
+.cz > * { min-width: 0; }
+.cz-bar    { grid-area: bar; }
+.cz__view  { grid-area: view; }
+.cz__pick  { grid-area: pick; display: grid; gap: var(--s-6); align-content: start; }
+.cz__sum   { grid-area: sum; scroll-margin-top: calc(var(--cz-top) + 4rem); }
+.cz__order { grid-area: order; }
+
+@media (min-width: 960px) {
+  .cz {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-7);
+    grid-template-areas: "bar bar" "view pick" "view sum" "view order";
+    align-items: start;
+  }
+  .cz__view {
+    position: sticky; top: calc(var(--cz-top) + 3.5rem);
+    display: flex; flex-direction: column;
+    height: calc(100svh - var(--cz-top) - 4.5rem); min-height: 26rem; max-height: 52rem;
+  }
+  .cz__view .cz-stage { flex: 1 1 auto; height: auto; min-height: 0; }
+}
+@media (min-width: 1200px) {
+  .cz {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .85fr); column-gap: var(--s-6);
+    grid-template-areas: "view pick sum" "view order sum";
+  }
+  .cz-bar { display: none !important; }
+  .cz__view { top: calc(var(--cz-top) + var(--s-4)); height: calc(100svh - var(--cz-top) - 2rem); }
+  .cz__sum { position: sticky; top: calc(var(--cz-top) + var(--s-4)); }
+}
+
+/* --------------------------------------------------------------------------
+   2. THE ONE-LINE SUMMARY (below 1200px). Sticks under the header so the
+      order is always in view while the choices scroll. Script only.
+   -------------------------------------------------------------------------- */
+.cz-bar {
+  position: sticky; top: var(--cz-top); z-index: 40;
+  display: flex; align-items: center; gap: var(--s-3);
+  margin-bottom: calc(var(--s-6) * -1 + var(--s-3));
+  background: var(--night); color: var(--paper);
+  border-bottom: 3px solid var(--berry);
+  padding: var(--s-2) var(--s-3);
+  font-family: var(--mono); font-size: var(--step--2); font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.cz-bar__text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cz-bar__link { flex: none; color: var(--paper); text-decoration: none;
+  border-bottom: 2px solid currentColor; }
+
+/* --------------------------------------------------------------------------
+   3. THE TREE PICTURE. A room wall drawn to scale: a ruler in feet up the left
+      edge, a floor line, and the tree standing on it. Every size below is a
+      share of the box's own height, so the ruler reads true at any size and
+      with scripts off:
+          floor line  =  --cz-floor up from the bottom (9%)
+          one foot    =  --cz-span / --room-ft (86%)
+      --frame-ft and --below-ft are the picture's height and the part of it
+      under the floor line, in feet, for the tree on the page (set on the box
+      by the build from the data, and again by the script).
+      (Sun 11/29, Liz: "only on phone the tree can be zoomed in it looks a bit
+      far") On a phone the box is taller and the room fills more of it (the
+      phone rules after section 7); the desktop keeps these.
+   -------------------------------------------------------------------------- */
+.cz-stage {
+  --cz-floor: 9%; --cz-span: 86%;
+  position: relative; overflow: hidden;
+  height: min(64svh, 30rem); min-height: 20rem;
+  border: var(--edge) solid var(--night);
+  touch-action: pan-y; cursor: grab;
+  -webkit-user-select: none; user-select: none;
+}
+/* The backdrop comes from the data (viewer.backdrop): a white wall, or the night ink. */
+.cz--light .cz-stage { background: var(--stock); color: var(--night); --cz-line: rgb(17 24 39 / .16); }
+.cz--night .cz-stage { background: var(--night); color: var(--paper); --cz-line: rgb(249 250 251 / .22); }
+.cz-stage.is-dragging { cursor: grabbing; }
+
+.cz-floor {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--cz-floor);
+  background: var(--paper); border-top: 2px solid var(--cz-line);
+}
+.cz--night .cz-floor { background: transparent; }
+
+.cz-tree {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  aspect-ratio: var(--frame-ar);                /* the frames' own width / height, from the manifest */
+  height: calc(var(--cz-span) * var(--frame-ft) / var(--room-ft));
+  bottom: calc(var(--cz-floor) - var(--cz-span) * var(--below-ft) / var(--room-ft));
+  pointer-events: none;
+}
+/* The still picture, and the canvas that takes its place once a frame has arrived. */
+.cz-poster, .cz-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+  background: transparent;                      /* site.css gives every img a night ground */
+}
+
+.cz-ruler { position: absolute; inset: 0; pointer-events: none;
+  font-family: var(--mono); font-size: var(--step--2); line-height: 1; letter-spacing: .06em; }
+.cz-ruler__unit { position: absolute; left: var(--s-3); top: var(--s-3);
+  font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.cz-tick {
+  position: absolute; left: 0; width: var(--s-4);
+  bottom: calc(var(--cz-floor) + var(--cz-span) * var(--n) / var(--room-ft));
+  border-top: 2px solid currentColor;
+}
+.cz-tick > span { position: absolute; left: calc(100% + var(--s-2)); top: -.55em; }
+/* The picked height range: a solid bar on the ruler and two lines across the wall. */
+.cz-range {
+  position: absolute; left: 0; right: 0;
+  bottom: calc(var(--cz-floor) + var(--cz-span) * var(--lo) / var(--room-ft));
+  height: calc(var(--cz-span) * (var(--hi) - var(--lo)) / var(--room-ft));
+  border-block: 2px solid var(--cz-line);
+  border-left: var(--s-2) solid var(--berry);
+}
+
+.cz-badge, .cz-hint {
+  position: absolute; bottom: 0;
+  font-family: var(--mono); font-size: var(--step--2); font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  padding: var(--s-2) var(--s-3); pointer-events: none;
+}
+.cz-badge { left: 0; background: var(--night); color: var(--paper); }
+.cz--night .cz-badge { background: var(--paper); color: var(--night); }
+.cz-hint { right: auto; left: 50%; transform: translateX(-50%); bottom: auto; top: var(--s-3);
+  border: 2px solid currentColor; background: var(--stock); }
+.cz--night .cz-hint { background: var(--night); }
+
+.cz-turn { position: absolute; right: 0; bottom: 0; display: flex; }
+.cz-turn__btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; cursor: pointer;
+  background: var(--night); color: var(--paper);
+  border-left: 1px solid rgb(249 250 251 / .22);
+  transition: background-color var(--dur-ui) var(--ease-house);
+}
+.cz-turn__btn:hover, .cz-turn__btn:active { background: var(--berry); }
+.cz-turn__btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none;
+  stroke-width: 2.5; stroke-linecap: square; }
+.cz-note { margin-top: var(--s-3); max-width: var(--measure); }
+
+/* --------------------------------------------------------------------------
+   4. THE CHOICES. The tree is a printed box. An add-on is a printed box with a
+      tick mark; ticked = the box takes the night ink. The input itself stays in
+      place under the box, so the keyboard and a screen reader work on it.
+      With scripts off (.cz without .cz--js) the tick boxes cannot change what
+      the form sends, so they are not offered: the add-ons read as a plain list.
+   -------------------------------------------------------------------------- */
+.cz-group { border: 0; padding: 0; margin: 0; min-width: 0; scroll-margin-top: calc(var(--cz-top) + 4rem); }
+.cz-group__legend { padding: 0; }
+.cz-group__text { margin-top: var(--s-1); }
+.cz-opts { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+/* The pick-one for the stand takes the berry edge while it still needs an answer. */
+.cz.is-gated .cz-stand .cz-opt__box { border-color: var(--berry); }
+
+.cz-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: var(--s-1);
+  align-items: baseline; margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--night); color: var(--paper);
+  border: 2px solid var(--night);
+}
+.cz-item__name { font-weight: 700; line-height: 1.25; }
+/* (Sun 11/29 evening, Liz's iPhone: "$22" then "0" on the next line) A price never breaks; the name beside it wraps. */
+.cz-item__price { font-family: var(--slab); font-size: var(--step-1); line-height: 1; white-space: nowrap; }
+.cz-item__text { grid-column: 1 / -1; font-size: var(--step--1); line-height: 1.45; color: #D1D5DB; }
+
+.cz-opt { position: relative; display: block; cursor: pointer; }
+.cz-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cz-opt__box {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: var(--s-1);
+  align-items: center; min-height: 56px; height: 100%;
+  padding: var(--s-3) var(--s-4);
+  background: var(--stock); color: var(--night);
+  border: 2px solid var(--night);
+  transition: background-color var(--dur-ui) var(--ease-house),
+              border-color var(--dur-ui) var(--ease-house),
+              color var(--dur-ui) var(--ease-house);
+}
+.cz-opt__mark { position: relative; width: 18px; height: 18px; border: 2px solid currentColor; }
+.cz-opt__name { font-weight: 700; line-height: 1.25; }
+.cz-opt__fee { font-family: var(--slab); font-size: var(--step-1); line-height: 1; white-space: nowrap; }
+.cz-opt__text { grid-column: 2 / -1; font-size: var(--step--1); line-height: 1.45; color: #4B5563; }
+.cz-opt:hover .cz-opt__box { border-color: var(--berry); }
+.cz-opt input:checked + .cz-opt__box { background: var(--night); border-color: var(--night); color: var(--paper); }
+/* (Sun 11/29 evening, the website chat on Liz's screenshots: the ticked square looked empty) A ticked box shows a
+   check mark in a light square, at every width, not only the dark box. */
+.cz-opt input:checked + .cz-opt__box .cz-opt__mark { background: var(--paper); border-color: var(--paper); }
+.cz-opt input:checked + .cz-opt__box .cz-opt__mark::after {
+  content: ""; position: absolute; left: 4px; top: 1px; width: 5px; height: 10px;
+  border: solid var(--night); border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.cz-opt input:checked + .cz-opt__box .cz-opt__text { color: #D1D5DB; }
+.cz-opt input:focus-visible + .cz-opt__box { box-shadow: var(--ring); }
+.cz:not(.cz--js) .cz-opt { cursor: default; pointer-events: none; }
+.cz:not(.cz--js) .cz-opt input { display: none; }
+.cz:not(.cz--js) .cz-opt__mark { visibility: hidden; }
+/* The advice for a page without its script (scripts off, or the script could not be fetched) goes once it starts. */
+.cz--js .cz-nojs { display: none; }
+
+/* --------------------------------------------------------------------------
+   5. THE SUMMARY. The tree, each add-on, the stand, and one total. The total
+      shows only when every price in the order is in the data.
+   -------------------------------------------------------------------------- */
+.cz-sum {
+  background: var(--stock); color: var(--night);
+  border: var(--edge) solid var(--night);
+  padding: clamp(1.1rem, 2.4vw, 1.5rem);
+  display: grid; gap: var(--s-4);
+}
+.cz-lines { display: grid; margin: 0; border-top: 2px solid var(--night); }
+.cz-line { display: grid; gap: var(--s-1); padding-block: var(--s-3); border-bottom: 2px solid var(--night); }
+.cz-line dt { font-family: var(--mono); font-size: var(--step--2); font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; }
+/* The name on the left wraps as it must. The price keeps its own column on the right. */
+.cz-line dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
+  gap: var(--s-1) var(--s-4); line-height: 1.35; }
+.cz-line__v { font-weight: 700; }
+.cz-line__v.is-empty { font-weight: 400; color: #4B5563; }
+.cz-line__fee { grid-column: 2; font-family: var(--slab); font-size: var(--step-0); white-space: nowrap; text-align: right; }
+.cz-line__sub { grid-column: 1 / -1; font-size: var(--step--1); color: #4B5563; }
+.cz-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: var(--s-1) var(--s-4); line-height: 1.2; }
+.cz-total b { font-family: var(--mono); font-size: var(--step--2); font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; }
+.cz-total__v { font-family: var(--slab); font-size: var(--step-2); white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 1199px) { .cz-sum__go { display: none; } }
+/* Where the order box stays in view beside the choices (1200px and up), it is never taller than the
+   screen: the heading, the total and the button always show, and a long list scrolls between them.
+   On a very short screen the box keeps its full height instead. */
+@media (min-width: 1200px) and (min-height: 600px) {
+  .cz-sum {
+    display: flex; flex-direction: column;
+    max-height: calc(100svh - var(--cz-top) - var(--s-4) - var(--s-4));
+  }
+  .cz-sum > * { flex: none; }
+  .cz-sum > .cz-lines {
+    flex: 0 1 auto; min-height: 0; align-content: start;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .cz-line { padding-block: var(--s-2); }
+  .cz-lines:focus-visible { outline: none; box-shadow: var(--ring); }
+}
+
+/* --------------------------------------------------------------------------
+   6. THE ORDER STEP. The site's own order panel (.quote) and form fields.
+      While an add-on needs a stand choice and none is made, the script closes
+      the fields and shows why.
+   -------------------------------------------------------------------------- */
+.cz-form { display: block; }
+.cz-fields { margin-top: var(--s-5); display: grid; gap: var(--s-4); }
+/* Beside the picture the order panel is a narrow column: one field per row. */
+@media (min-width: 960px) { .cz-fields .fieldrow--2 { grid-template-columns: minmax(0, 1fr); } }
+.cz-day { min-width: 0; }
+.cz-confirm { line-height: 1.4; }
+.cz-gate { margin-top: var(--s-5); padding: var(--s-4); border: 3px solid var(--berry); }
+.cz-gate p + p { margin-top: var(--s-3); }
+.cz.is-gated .cz-fields { display: none; }
+
+/* --------------------------------------------------------------------------
+   7. DRESS THE TREE (round 7). Pick-one groups for what goes under and on the
+      tree: the same printed boxes as the add-ons, two to a row, each group with
+      a "None" box that starts picked. With scripts off they read as a plain
+      list like the add-ons, and the "None" boxes are not shown.
+      .cz__top holds the picture and the choices. From 960px it takes no part in
+      the layout. Below that it is what lets the picture stay in view while the
+      choices scroll under it (script on only), so a pick far down the page is
+      seen on the tree at once.
+   -------------------------------------------------------------------------- */
+.cz__top { display: contents; }
+.cz-dress { display: grid; gap: var(--s-5); align-content: start; }
+.cz-dress > * { margin: 0; }
+.cz-dress__needs {
+  padding: var(--s-3) var(--s-4);
+  border: 2px solid var(--night); border-left: var(--s-2) solid var(--berry);
+  font-size: var(--step--1); line-height: 1.45; max-width: var(--measure);
+}
+/* What the page did for the customer, said where the click was: an add-on ticked for a pick (under the
+   picked box, across both columns), or picks taken off with an add-on (under that add-on's box). */
+.cz-said {
+  grid-column: 1 / -1; margin: 0; padding: var(--s-2) var(--s-3);
+  background: var(--stock); color: var(--night);
+  border: 2px solid var(--night); border-left: var(--s-2) solid var(--berry);
+  font-size: var(--step--1); font-weight: 700; line-height: 1.4;
+}
+.cz-pickone__name {
+  font-family: var(--mono); font-size: var(--step--2); font-weight: 700; line-height: 1.3;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.cz-opts--tight { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cz-opts--tight .cz-opt__box {
+  grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s-2);
+  align-content: center; min-height: 48px; padding: var(--s-2) var(--s-3);
+}
+.cz-opts--tight .cz-opt__name { font-size: var(--step--1); }
+.cz-opts--tight .cz-opt__fee { grid-column: 2; font-size: var(--step-0); }
+.cz-opts--tight .cz-opt__text { grid-column: 2; }
+.cz:not(.cz--js) .cz-opt--none { display: none; }
+/* (Sun 11/29, Liz's list) A group that starts with one tick box: its choices open under it, set in a
+   little with a line down the side, so they read as part of the box above. With scripts off the tick
+   box does nothing and the choices stay shut (the .cz-nojs line says to type it in the note). */
+.cz-ask__more {
+  display: grid; gap: var(--s-2); margin-top: var(--s-2);
+  padding-left: var(--s-3); border-left: 3px solid rgb(17 24 39 / .16);
+}
+.cz-ask__more > .cz-opts { margin-top: 0; }
+
+@media (max-width: 959px) {
+  .cz { grid-template-areas: "bar" "top" "sum" "order"; }
+  .cz__top { grid-area: top; display: grid; gap: var(--s-6); min-width: 0; }
+  .cz__top > * { min-width: 0; }
+  .cz__view { display: contents; }
+  .cz__pick { grid-area: auto; }
+  .cz-note { margin-top: calc(var(--s-6) * -1 + var(--s-3)); }
+  /* (Sun 11/29, Liz) The tree closer on a phone: a taller box (48svh, was 42svh) and the room filling more of it
+     (the floor line 6% up, one foot 91% / --room-ft; the 7 ft line still 3% under the top edge). */
+  .cz { --cz-stage-h: min(48svh, 26rem); }
+  .cz--js .cz-stage {
+    position: sticky; top: calc(var(--cz-top) + var(--cz-bar, 2.6rem)); z-index: 30;
+    height: var(--cz-stage-h); min-height: 14rem;
+    --cz-floor: 6%; --cz-span: 91%;
+  }
+  .cz--js .cz-group { scroll-margin-top: calc(var(--cz-top) + 3.6rem + var(--cz-stage-h)); }
+  /* A box reached with the keyboard is scrolled clear of the picture above and the site's bar below. */
+  .cz--js .cz-opt, .cz--js .cz-opt input {
+    scroll-margin-top: calc(var(--cz-top) + 3.6rem + max(14rem, var(--cz-stage-h)));
+    scroll-margin-bottom: 5rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. THE PAY STEP (pay step preview copy only, preview-pay/). The pay parts and
+      the request part are fieldsets that only group boxes: no frame of their own.
+      `.cz [hidden]` above keeps a hidden part hidden. The checkout script's
+      message line is a live line that stays in place, so an empty one takes no
+      room but is still there when the script writes to it.
+   -------------------------------------------------------------------------- */
+.cz-pay, .cz-req { display: grid; gap: var(--s-4); min-width: 0; margin: 0; padding: 0; border: 0; }
+.cz-pay__legend {
+  float: left; width: 100%; padding: 0; margin: 0 0 var(--s-1);
+  font-family: var(--sans); font-size: var(--step-1); font-weight: 700; line-height: 1.22; letter-spacing: -0.01em;
+}
+.cz-pay__legend + * { clear: both; }
+.cz-pay__text { margin: 0; }
+.cz-refund { margin: 0; line-height: 1.4; }
+.cz-msg { margin: 0; font-weight: 700; line-height: 1.4; }
+.cz-msg:not(:empty) { padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--berry); background: var(--stock); color: var(--night); }
+/* An empty line takes no room: its share of the part's gap is taken back on the side the line sits. */
+.cz-req > .cz-msg:empty { margin-bottom: calc(var(--s-4) * -1); }
+.cz-pay > .cz-msg:empty { margin-top: calc(var(--s-4) * -1); }
+.cz-new { justify-self: start; }
+.cz-form [aria-invalid="true"] { border-color: var(--berry); box-shadow: 0 0 0 2px var(--berry); }
+
+/* The booked page. Its rows show once the checkout script has started (it sets data-state at once), so with
+   scripts off the page is only its heading and its provisional thank-you. */
+.cz-booked [hidden] { display: none !important; }
+.cz-booked { margin-top: var(--s-5); padding: var(--s-4) var(--s-5); border: 3px solid var(--night); display: grid; gap: var(--s-3); max-width: var(--measure); }
+.cz-booked:not([data-state]) .cz-booked__rows, .cz-booked:not([data-state]) .cz-booked__status { display: none; }
+.cz-booked__rows { display: grid; gap: var(--s-2); margin: 0; }
+.cz-booked__row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--s-3); }
+.cz-booked__row dt { font-family: var(--mono); font-size: var(--step--1); font-weight: 700; }
+.cz-booked__row dd { margin: 0; }
+.cz-booked__status { margin: 0; font-weight: 700; line-height: 1.4; }
+.cz-booked[data-state="paid"] .cz-booked__status, .cz-booked[data-state="paid_no_place"] .cz-booked__status {
+  padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--pine, var(--night));
+}
+/* (r8, r9) The three endings without a payment confirmed: "could not confirm yet", "no payment found" and "can't check
+   from this page". The line is marked like the order page's message lines; the script shows Check again (the first
+   only) and the contact part (all three) under it. The line under the box says the same as the contact part, so it
+   steps aside meanwhile. */
+.cz-booked[data-state="unresolved"] .cz-booked__status, .cz-booked[data-state="none"] .cz-booked__status,
+.cz-booked[data-state="unverifiable"] .cz-booked__status {
+  padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--berry); background: var(--stock); color: var(--night);
+}
+.cz-again { justify-self: start; }
+.cz-booked__contact { margin: 0; font-weight: 700; }
+.cz-booked[data-state="unresolved"] ~ .cz-booked-questions, .cz-booked[data-state="none"] ~ .cz-booked-questions,
+.cz-booked[data-state="unverifiable"] ~ .cz-booked-questions { display: none; }
+
+/* --------------------------------------------------------------------------
+   9. THE DELIVERY DAY AND TIME AS A CALENDAR (pay step preview copy only,
+      cz-picker.js, Liz's ask of 11/28). The checkout script's select stays in
+      the page, out of sight while the calendar stands in for it; with that
+      script off it shows as it is. A month of square days under its name and
+      two arrows, then the picked day's times as buttons, then what is picked.
+      A day or time that can be picked has the 2px rule; a pick is an ink
+      change, as for the page's other choices; a full day is greyed out and
+      struck through, a day with no delivery is a faint number only.
+   -------------------------------------------------------------------------- */
+.cz-when { position: relative; min-width: 0; }
+.cz-when--cal > .select {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.cz-cal { display: grid; gap: var(--s-3); width: 100%; max-width: 26rem; min-width: 0; }
+.cz-cal__head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: var(--s-2); }
+.cz-cal__month {
+  margin: 0; text-align: center;
+  font-family: var(--mono); font-size: var(--step--1); font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.cz-cal__nav {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: var(--stock); color: var(--night); border: 2px solid var(--night); border-radius: 0; cursor: pointer;
+  transition: border-color var(--dur-ui) var(--ease-house), color var(--dur-ui) var(--ease-house);
+}
+.cz-cal__nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; }
+.cz-cal__nav:hover:not(:disabled) { border-color: var(--berry); }
+.cz-cal__nav:disabled { border-color: #E5E7EB; color: #9CA3AF; cursor: default; }
+.cz-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cz-cal__wd {
+  padding-bottom: var(--s-1); text-align: center;
+  font-family: var(--mono); font-size: var(--step--2); font-weight: 700; color: #4B5563;
+}
+.cz-cal__day, .cz-cal__none, .cz-cal__gap { aspect-ratio: 1 / 1; min-height: 40px; min-width: 0; }
+.cz-cal__day {
+  display: grid; place-items: center; padding: 0;
+  background: var(--stock); color: var(--night); border: 2px solid var(--night); border-radius: 0;
+  font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; cursor: pointer;
+  transition: background-color var(--dur-ui) var(--ease-house), border-color var(--dur-ui) var(--ease-house),
+              color var(--dur-ui) var(--ease-house);
+}
+.cz-cal__day:hover:not(:disabled) { border-color: var(--berry); }
+.cz-cal__day[aria-pressed="true"], .cz-cal__day[aria-pressed="true"]:hover {
+  background: var(--night); border-color: var(--night); color: var(--paper);
+}
+.cz-cal__day:disabled {
+  background: transparent; border-color: #E5E7EB; color: #6B7280; text-decoration: line-through; cursor: default;
+}
+.cz-cal__none { display: grid; place-items: center; color: #9CA3AF; font-variant-numeric: tabular-nums; }
+.cz-cal.is-invalid .cz-cal__day:not(:disabled):not([aria-pressed="true"]),
+.cz-cal.is-invalid .cz-cal__time:not(:disabled):not([aria-pressed="true"]) { border-color: var(--berry); }
+.cz-cal__times { display: grid; gap: var(--s-2); }
+.cz-cal__hint, .cz-cal__dayname { margin: 0; line-height: 1.4; }
+.cz-cal__hint { font-size: var(--step--1); color: #4B5563; }
+.cz-cal__dayname { font-weight: 700; }
+.cz-cal__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--s-2); }
+.cz-cal__time {
+  min-height: 48px; padding: var(--s-2) var(--s-3);
+  background: var(--stock); color: var(--night); border: 2px solid var(--night); border-radius: 0;
+  font: inherit; font-weight: 700; line-height: 1.25; text-align: center; cursor: pointer;
+  transition: background-color var(--dur-ui) var(--ease-house), border-color var(--dur-ui) var(--ease-house),
+              color var(--dur-ui) var(--ease-house);
+}
+.cz-cal__time:hover:not(:disabled) { border-color: var(--berry); }
+.cz-cal__time[aria-pressed="true"], .cz-cal__time[aria-pressed="true"]:hover {
+  background: var(--night); border-color: var(--night); color: var(--paper);
+}
+.cz-cal__time:disabled { background: transparent; border-color: #E5E7EB; color: #6B7280; cursor: default; }
+.cz-cal__picked { margin: 0; font-weight: 700; line-height: 1.4; }
+.cz-cal__picked:not(:empty) { padding: var(--s-2) var(--s-3); border-left: var(--s-2) solid var(--pine); background: var(--stock); }
+
+/* Keep this last, like site.css keeps its own: the focus ring wins. */
+.cz-stage:focus-visible, .cz-turn__btn:focus-visible, .cz-bar__link:focus-visible { outline: none; box-shadow: var(--ring); }
+.cz-cal__nav:focus-visible, .cz-cal__day:focus-visible, .cz-cal__time:focus-visible { outline: none; box-shadow: var(--ring); }
+.cz-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 6px var(--night); }
