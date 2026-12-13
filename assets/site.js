@@ -196,6 +196,17 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-season-line]"), function (el) {
     if (el.textContent.trim() !== live) el.textContent = live;
   });
+  // Home trust line lead. Mirrors season_for()["install_lead"] in build/assemble.py:
+  // present only while installs run (Oct 1 to Dec 25), removed once the page outlives that.
+  function installLead(d) {
+    var m = d.getMonth() + 1, day = d.getDate();
+    return (m === 10 || m === 11 || (m === 12 && day <= 25)) ? "Installing now through Christmas." : "";
+  }
+  var lead = installLead(new Date());
+  Array.prototype.forEach.call(document.querySelectorAll("[data-season-install]"), function (el) {
+    if (!lead) { el.parentNode.removeChild(el); return; }
+    if (el.textContent.trim() !== lead) el.textContent = lead;
+  });
 
   /* -- 5. lead path + visit counts ------------------------------------------ */
   // Each quote request carries a short note of how the visitor found us and what they read.
