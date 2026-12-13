@@ -486,6 +486,13 @@ h1 em, h2 em { font-style: normal; color: inherit; }
   .nav-toggle { display: none !important; }
   .nav-panel { display: none !important; }
 }
+/* Nine items since the tree order link (12/13). The full row needs about 670px and the
+   header has 677px from 1280px up, so the links step down to the small size with a
+   tighter gap. Below 1280px there is no room for one row: long items still break in two. */
+@media (min-width: 1024px) {
+  .nav .nav__list { gap: .625rem; }
+  .nav .nav__link { font-size: var(--step--2); padding-inline: 0; }
+}
 
 .header-cta { white-space: nowrap; }
 .header-cta--quote { padding-inline: var(--s-4); }
