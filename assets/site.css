@@ -271,6 +271,9 @@ h1 em, h2 em { font-style: normal; color: inherit; }
 
 .section-head { max-width: var(--measure); margin-bottom: var(--s-6); }
 .section-head .lede { margin-top: var(--s-3); color: var(--ink-dim); }
+/* 12/23 site check (Max visual V3): a heading that follows text inside a section head sat flush
+   against it ("When should I book?" on the installation page). */
+.section-head > * + h2, .section-head > * + h3 { margin-top: var(--s-7); }
 .grid { display: grid; gap: var(--s-5); }
 @media (min-width: 720px) { .grid--2 { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 900px) { .grid--3 { grid-template-columns: repeat(3, 1fr); } }
@@ -310,6 +313,9 @@ h1 em, h2 em { font-style: normal; color: inherit; }
 /* #F3F4F6 on berry measures 4.39:1 — under AA. On the berry field the lede takes
    solid paper white (4.83:1). The dim ink is for the pine panel only. */
 .hero .lede { color: #FFFFFF; margin-top: var(--s-5); max-width: 40ch; }
+/* 12/23 site check (Max visual V4): heroes outside .hero (installation, permanent, Lunar New Year)
+   had the intro touching the headline. Same space the home hero already uses. */
+.hero__title + .lede { margin-top: var(--s-5); }
 .hero__panel .lede { color: var(--on-field-dim); }
 .hero__price { margin-top: var(--s-5); font-family: var(--mono); font-size: var(--step-0);
   font-weight: 700; letter-spacing: .02em; color: #FFFFFF; }
@@ -472,8 +478,18 @@ h1 em, h2 em { font-style: normal; color: inherit; }
    every page. `.js-motion` is set by the inline <head> script BEFORE paint and is
    removed again after 1.8s if site.js never reports in, so JS-off still gets the
    open menu; it just never flashes for anyone else. */
-.js-motion .nav-panel { display: none; }
-.js-motion .nav-panel.is-open { display: block; }
+.js-nav .nav-panel { display: none; }
+.js-nav .nav-panel.is-open { display: block; }
+/* 12/23 site check (Max visual V1): the open phone menu sits inside the sticky header, so links
+   past the screen or under the bottom bar could not be reached. The open panel now scrolls inside
+   itself and clears the bottom bar, and the page behind it holds still (site.js sets .nav-open). */
+@media (max-width: 1023px) {
+  .nav-panel.is-open { max-height: calc(100vh - var(--header-h));
+    overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--s-5) + var(--dock-h)); }
+  /* Guarded: with var() inside, an unsupported dvh would drop max-height to none (Estrella 12/23). */
+  @supports (height: 100dvh) { .nav-panel.is-open { max-height: calc(100dvh - var(--header-h)); } }
+  html.nav-open, html.nav-open body { overflow: hidden; }
+}
 .nav-panel .nav__list { flex-direction: column; align-items: stretch; gap: 0; }
 .nav-panel .nav__link {
   padding: .85em var(--s-2); font-size: var(--step-0); color: var(--paper);
@@ -540,6 +556,9 @@ h1 em, h2 em { font-style: normal; color: inherit; }
   text-transform: uppercase; line-height: 1; }
 .card__body { color: #4B5563; }
 .card--feature { border-color: var(--berry); border-width: 3px; }
+/* 12/23 site check (Max visual V2): on one-column phones the corner flag ("Most popular") covered
+   the end of the card title. A flagged card gets room for it above the title. */
+@media (max-width: 599px) { .card:has(> .card__flag) { padding-top: calc(var(--s-5) + 1.75rem); } }
 .card__flag {
   position: absolute; top: 0; right: 0;
   background: var(--berry); color: #FFFFFF;

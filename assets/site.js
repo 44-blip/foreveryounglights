@@ -19,18 +19,33 @@
     toggle.hidden = false;
     panel.hidden = true;
     panel.classList.remove("is-open");
+    // 12/23 (menu flash fix): tell the head script the menu is in our hands.
+    document.documentElement.setAttribute("data-nav-ready", "");
     toggle.addEventListener("click", function () {
       var open = toggle.getAttribute("aria-expanded") === "true";
       toggle.setAttribute("aria-expanded", String(!open));
       panel.hidden = open;
       // The class is what the CSS reads; `hidden` stays for assistive tech.
       panel.classList.toggle("is-open", !open);
+      // 12/23 site check (V1): hold the page still while the phone menu is open.
+      document.documentElement.classList.toggle("nav-open", !open);
+    });
+    // Any link tapped while the menu is open closes it: links inside the menu and the header and
+    // bottom-bar Quote buttons too (same-page jumps like #quote included; Estrella 12/23).
+    document.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("a") && toggle.getAttribute("aria-expanded") === "true") {
+        toggle.setAttribute("aria-expanded", "false");
+        panel.hidden = true;
+        panel.classList.remove("is-open");
+        document.documentElement.classList.remove("nav-open");
+      }
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
         toggle.setAttribute("aria-expanded", "false");
         panel.hidden = true;
         panel.classList.remove("is-open");
+        document.documentElement.classList.remove("nav-open");
         toggle.focus();
       }
     });
